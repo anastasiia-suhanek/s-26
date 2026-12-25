@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#E4002B">
+<title>Подарок</title>
+<style id="zs">
+html,body{height:100%;margin:0;background:#E4002B}
+#z{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;gap:20px;padding:24px;box-sizing:border-box;color:#FFD9E8;font:500 18px/1.4 system-ui,sans-serif}
+#z label{font-size:32px;font-weight:800;line-height:1.1}
+#z input{font:600 20px/1 system-ui,sans-serif;height:56px;padding:0 16px;border:0;border-radius:0;background:#FFD9E8;color:#E4002B;box-sizing:border-box;width:100%;max-width:440px;-webkit-appearance:none}
+#z button{font:700 17px/1 system-ui,sans-serif;height:52px;padding:0 24px;border:0;border-radius:0;background:#fff;color:#E4002B;align-self:flex-start}
+#z p{margin:0;min-height:26px}
+</style>
+</head>
+<body>
+<form id="z"><label for="zp">Пароль</label><input id="zp" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button>Открыть</button><p role="status"></p></form>
+<script>
+// Замок и загрузчик версии для айфона. Файлы лежат зашифрованными, расшифровка только в браузере после пароля
+(()=>{
+'use strict';
+const H={"salt":"3eupDkNI28yhJQMSsvX6/g==","it":600000,"core":"dd346fcc689a6f402b3b22fd","key":"FoMXUNxQ43VznEysIqwuOWPSwFJ5sgOsf0aXn9uNm3DMdNh8ezQEuUC+3kwtxiI0b/hDEISCye01VCtV"},q=s=>document.querySelector(s),msg=q('#z p'),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const norm=s=>s.normalize('NFC').toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}]/gu,'');
+const KEEP='podarok-k';let key=null;
+const imp=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+const dec=(k,b)=>crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},k,b.subarray(12));
+async function unwrap(p){const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(norm(p)),'PBKDF2',false,['deriveKey']);
+ const k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:un(H.salt),iterations:H.it},m,{name:'AES-GCM',length:256},false,['decrypt']);
+ return new Uint8Array(await dec(k,un(H.key)))}
+async function get(id,size,on,sig){let e;for(let a=0;a<4;a++){try{const r=await fetch('d/'+id+'.bin',{signal:sig});if(!r.ok)throw Error(r.status);
+  if(!on||!r.body)return new Uint8Array(await r.arrayBuffer());
+  const b=new Uint8Array(size),rd=r.body.getReader();let n=0;for(;;){const {done,value}=await rd.read();if(done)break;b.set(value,n);n+=value.length;on(n/size)}if(n!==size)throw Error('обрыв');return b}
+ catch(x){if(sig&&sig.aborted)throw x;e=x;await new Promise(r=>setTimeout(r,600*(a+1)))}}throw e}
+
+// ---- медиа: расшифровка по мере надобности, лишнее выбрасываем из памяти
+let F={},io=null,core=null;const C=new Map(),jobs=new Map(),run=new Map();let line=[];
+const TYPE={jpg:'image/jpeg',mp4:'video/mp4',m4a:'audio/mp4',html:'text/html;charset=utf-8'},big=n=>/\.(mp4|m4a|html)$/.test(n);
+const has=n=>{const c=C.get(n);if(!c)return null;C.delete(n);C.set(n,c);return c.u};
+const els=n=>[...document.querySelectorAll(`[data-m="${n}"],[data-p="${n}"],[data-fon="${n}"],[data-u="${n}"]`)];
+function trim(){let s=0;for(const c of C.values())s+=c.s;if(s<14e7)return;const use=new Set([...document.querySelectorAll('img,video,audio,iframe')].flatMap(e=>[e.src,e.poster]));
+ for(const [n,c] of C){if(s<1e8)break;if(use.has(c.u)||els(n).length)continue;URL.revokeObjectURL(c.u);C.delete(n);s-=c.s}}
+function want(n,pre,keep){const c=has(n);if(c)return Promise.resolve(c);let j=jobs.get(n);
+ if(j){if(!pre){j.pre=false;const i=line.indexOf(j);if(i>=0){line.splice(i,1);line.push(j)}}return j.p}
+ if(!F[n]){console.error('нет в списке',n);return Promise.reject(Error(n))}
+ j={n,pre:!!pre,keep};j.p=new Promise((a,b)=>{j.ok=a;j.no=b});j.p.catch(()=>{});jobs.set(n,j);pre?line.unshift(j):line.push(j);step();return j.p}
+function step(){while(run.size<6&&line.length){const j=line.pop();if(big(j.n)&&!j.pre&&!els(j.n).length&&!j.keep){jobs.delete(j.n);j.no(Error('не нужно'));continue}work(j)}}
+async function work(j){const [id,size]=F[j.n],ac=new AbortController();j.ac=ac;run.set(j.n,j);
+ try{const b=await get(id,size,big(j.n)?p=>prog(j.n,p):null,ac.signal),x=await dec(key,b),u=URL.createObjectURL(new Blob([x],{type:TYPE[j.n.split('.').pop()]}));
+  C.set(j.n,{u,s:size});j.ok(u);trim()}catch(e){if(!ac.signal.aborted){prog(j.n,-1);console.error('не загрузилось',j.n,String(e))}j.no(e)}
+ run.delete(j.n);jobs.delete(j.n);step()}
+function prog(n,p){document.querySelectorAll(`#lb video[data-m="${n}"]`).forEach(v=>{const o=v.parentElement;if(p<0)o.dataset.l='Не загрузилось, проверь интернет и открой ещё раз';else if(p>=1)o.dataset.l='';else o.dataset.l='Загружаю '+Math.round(p*100)+'%'})}
+function put(e,a,u){if(a==='m'){e.src=u;if(e.tagName==='VIDEO'){if(e.parentElement)delete e.parentElement.dataset.l;if(e.closest('#lb'))e.play().catch(()=>{});else if(!q('#app').classList.contains('paused'))e.play().catch(()=>{})}}
+ else if(a==='p')e.poster=u;else if(a==='fon')e.style.backgroundImage=`url(${u})`;else e.setAttribute('href',u)}
+function fill(e){for(const a of ['p','m','fon','u']){const n=e.dataset[a];if(!n)continue;const c=has(n);if(c){put(e,a,c);continue}
+  if(a==='m'&&e.tagName==='IMG'){e.dataset.w='';const t=has(n.replace(/(\.t)?\.jpg$/,'.t.jpg'));if(t)e.src=t}
+  want(n).then(u=>{delete e.dataset.w;if(e.isConnected&&e.dataset[a]===n)put(e,a,u)},()=>{delete e.dataset.w})}}
+const SEL='[data-m],[data-p],[data-fon],[data-u]';
+function seen(l){for(const r of l){for(const n of r.addedNodes)if(n.nodeType===1)for(const e of [...(n.matches(SEL)?[n]:[]),...n.querySelectorAll(SEL)]){if(e.getAttribute('loading')==='lazy'&&!has(e.dataset.m))io.observe(e);else fill(e)}
+  if(r.removedNodes.length)for(const j of run.values())if(big(j.n)&&!j.pre&&!j.keep&&!els(j.n).length)j.ac.abort()}}
+const born=new WeakMap();
+window.Z={pre:n=>{want(n,1).catch(()=>{})},want,
+ // экран ждёт свои фото, но не дольше восьми секунд
+ busy:s=>{if(!s)return false;if(!born.has(s))born.set(s,performance.now());return performance.now()-born.get(s)<8000&&!!s.querySelector('img[data-w]')},
+ karta:async b=>{const t=b.textContent;b.disabled=true;b.textContent='Открываю…';try{const u=await want('karta.html',0,1);const o=document.createElement('div');o.id='karta';o.innerHTML='<iframe title="Карта наших земель"></iframe><button class="x" aria-label="Закрыть">✕</button>';o.firstChild.src=u;o.lastChild.onclick=()=>o.remove();document.body.append(o)}catch{b.textContent='Не загрузилось, нажми ещё раз';b.disabled=false;return}b.textContent=t;b.disabled=false}};
+
+async function start(raw){key=await imp(raw);msg.textContent='Открываю…';
+ const c=JSON.parse(new TextDecoder().decode(await dec(key,await get(H.core,0))));F=c.f;
+ q('#zs').remove();document.body.innerHTML=c.html;const s=document.createElement('style');s.textContent=c.css;document.head.append(s);document.title=c.title;
+ io=new IntersectionObserver(l=>l.forEach(x=>{if(x.isIntersecting){io.unobserve(x.target);fill(x.target)}}),{root:q('#feed'),rootMargin:'900px 0px'});
+ new MutationObserver(seen).observe(document.body,{childList:true,subtree:true});
+ for(const t of [c.data,c.app]){const e=document.createElement('script');e.textContent=t;document.body.append(e)}}
+q('#z').onsubmit=async e=>{e.preventDefault();const p=q('#zp').value,b=q('#z button');if(!norm(p))return;b.disabled=true;msg.textContent='Проверяю…';let raw;
+ try{raw=await unwrap(p)}catch{msg.textContent='Не подошло, попробуй ещё раз';b.disabled=false;return}
+ try{localStorage.setItem(KEEP,H.core+btoa(String.fromCharCode(...raw)))}catch{}
+ try{await start(raw)}catch(x){console.error(x);msg.textContent='Не загрузилось, проверь интернет и нажми ещё раз';b.disabled=false}};
+let k=null;try{k=localStorage.getItem(KEEP)}catch{}
+if(k)start(un(k.slice(H.core.length))).catch(()=>{try{localStorage.removeItem(KEEP)}catch{}if(msg.isConnected)msg.textContent=''});
+})();
+
+</script>
+</body>
+</html>

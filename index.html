@@ -22,7 +22,7 @@ html,body{height:100%;margin:0;background:#E4002B}
 // Замок и загрузчик версии для айфона. Файлы лежат зашифрованными, расшифровка только в браузере после пароля
 (()=>{
 'use strict';
-const H={"salt":"3eupDkNI28yhJQMSsvX6/g==","it":600000,"core":"dd346fcc689a6f402b3b22fd","key":"FoMXUNxQ43VznEysIqwuOWPSwFJ5sgOsf0aXn9uNm3DMdNh8ezQEuUC+3kwtxiI0b/hDEISCye01VCtV"},q=s=>document.querySelector(s),msg=q('#z p'),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const H={"salt":"3eupDkNI28yhJQMSsvX6/g==","it":600000,"core":"c857f81dd5f05b24b50ee7d2","key":"FoMXUNxQ43VznEysIqwuOWPSwFJ5sgOsf0aXn9uNm3DMdNh8ezQEuUC+3kwtxiI0b/hDEISCye01VCtV"},q=s=>document.querySelector(s),msg=q('#z p'),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const norm=s=>s.normalize('NFC').toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}]/gu,'');
 const KEEP='podarok-k';let key=null;
 const imp=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
@@ -63,8 +63,7 @@ function seen(l){for(const r of l){for(const n of r.addedNodes)if(n.nodeType===1
 const born=new WeakMap();
 window.Z={pre:n=>{want(n,1).catch(()=>{})},want,
  // экран ждёт свои фото, но не дольше восьми секунд
- busy:s=>{if(!s)return false;if(!born.has(s))born.set(s,performance.now());return performance.now()-born.get(s)<8000&&!!s.querySelector('img[data-w]')},
- karta:async b=>{const t=b.textContent;b.disabled=true;b.textContent='Открываю…';try{const u=await want('karta.html',0,1);const o=document.createElement('div');o.id='karta';o.innerHTML='<iframe title="Карта наших земель"></iframe><button class="x" aria-label="Закрыть">✕</button>';o.firstChild.src=u;o.lastChild.onclick=()=>o.remove();document.body.append(o)}catch{b.textContent='Не загрузилось, нажми ещё раз';b.disabled=false;return}b.textContent=t;b.disabled=false}};
+ busy:s=>{if(!s)return false;if(!born.has(s))born.set(s,performance.now());return performance.now()-born.get(s)<8000&&!!s.querySelector('img[data-w]')}};
 
 async function start(raw){key=await imp(raw);msg.textContent='Открываю…';
  const c=JSON.parse(new TextDecoder().decode(await dec(key,await get(H.core,0))));F=c.f;

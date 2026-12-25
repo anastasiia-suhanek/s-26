@@ -22,7 +22,7 @@ html,body{height:100%;margin:0;background:#E4002B}
 // Замок и загрузчик версии для айфона. Файлы лежат зашифрованными, расшифровка только в браузере после пароля
 (()=>{
 'use strict';
-const H={"salt":"3eupDkNI28yhJQMSsvX6/g==","it":600000,"core":"143be2513dd85528990ac832","key":"FoMXUNxQ43VznEysIqwuOWPSwFJ5sgOsf0aXn9uNm3DMdNh8ezQEuUC+3kwtxiI0b/hDEISCye01VCtV"},q=s=>document.querySelector(s),msg=q('#z p'),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const H={"salt":"3eupDkNI28yhJQMSsvX6/g==","it":600000,"core":"f51a77d8840079a61ebeda89","key":"FoMXUNxQ43VznEysIqwuOWPSwFJ5sgOsf0aXn9uNm3DMdNh8ezQEuUC+3kwtxiI0b/hDEISCye01VCtV"},q=s=>document.querySelector(s),msg=q('#z p'),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const norm=s=>s.normalize('NFC').toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}]/gu,'');
 const KEEP='podarok-k';let key=null;
 const imp=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
